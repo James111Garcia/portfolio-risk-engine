@@ -1,0 +1,10 @@
+pandas
+numpy
+scipy
+matplotlib
+seaborn
+yfinance
+statsmodels
+arch
+streamlit
+jupyter
