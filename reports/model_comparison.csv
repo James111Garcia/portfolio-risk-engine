@@ -1,0 +1,7 @@
+,Breaches (exp. 49),Kupiec,Independence,Cond. coverage,Green yrs,Amber yrs,Red yrs,GFC breaches,Covid breaches,2022 breaches,Avg VaR (£),Peak VaR (£)
+Historical,88,✗,✗,✗,11,7,2,9,7,10,20281.0,44759.0
+Normal,94,✗,✗,✗,12,5,3,10,10,9,18894.0,34216.0
+MC Student-t,71,✗,✗,✗,15,4,1,10,7,8,20300.0,38647.0
+EWMA,77,✗,✓,✗,14,5,1,2,3,4,18580.0,79247.0
+EWMA FHS,50,✓,✓,✓,17,3,0,0,3,3,20690.0,99675.0
+GARCH-t,54,✓,✗,✓,16,4,0,6,3,3,20200.0,86016.0
