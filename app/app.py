@@ -32,6 +32,9 @@ from src.backtest import (breach_hits, backtest_summary,                    # no
 from src.stress import historical_stress, hypothetical_stress, risk_attribution  # noqa: E402
 
 REPORTS = ROOT / "reports"
+
+# Paste the link to your risk report PDF (e.g. on GitHub) here once it's ready
+REPORT_URL = ""
 FAST_METHODS = ["Historical", "Normal", "EWMA", "EWMA FHS"]
 ZONE_COLOURS = {"Green": "#b6e3b6", "Amber": "#ffd98a", "Red": "#f4a6a6"}
 
@@ -178,14 +181,80 @@ st.title("Portfolio Risk Engine")
 st.caption(f"{len(weights)}-asset portfolio in GBP · {port.index[0].date()} to "
            f"{port.index[-1].date()} · {conf:.1%} one-day VaR · data: Yahoo Finance")
 
-tabs = st.tabs(["Overview", "VaR & ES", "Backtest", "Stress tests",
-                "Risk attribution", "Quantum VaR", "About"])
+(tab_findings, tab_overview, tab_var, tab_backtest, tab_stress,
+ tab_attrib, tab_quantum, tab_about) = st.tabs(
+    ["Key findings", "Overview", "VaR & ES", "Backtest", "Stress tests",
+     "Risk attribution", "Quantum VaR", "About"])
+
+# ---------------------------------------------------------------------------
+# Key findings (static: original portfolio)
+# ---------------------------------------------------------------------------
+
+with tab_findings:
+    st.subheader("Key findings")
+    st.info(
+        "These findings are for the **original 8-asset portfolio** at **99% confidence**, "
+        "backtested over 2008–2026. They summarise the full analysis and **don't change with "
+        "the sidebar**. The other tabs recalculate for whatever portfolio you set."
+    )
+
+    c1, c2, c3, c4 = st.columns(4)
+    for col, label, val, note in [
+        (c1, "Best VaR model", "EWMA FHS", "50 breaches vs 49 expected"),
+        (c2, "NVDA share of risk", "20%", "from 7.5% of capital"),
+        (c3, "Worst stress scenario", "−£180k", "US-led crash, weaker dollar"),
+        (c4, "Risk removed by diversification", "39%", "vs sum of standalone VaRs"),
+    ]:
+        col.metric(label, val)
+        col.caption(note)
+
+    st.markdown("""
+**1. Only one model passed every backtest.**
+Models using an equally weighted 250-day window were breached 71–94 times against 49
+expected, with breaches bunched together in crises. EWMA with filtered historical simulation
+(EWMA FHS) passed the Kupiec and Christoffersen tests with 50 breaches and was never red
+under the Basel traffic light. Both features were needed: time-varying volatility stopped the
+clustering, and an empirical fat-tailed multiplier fixed the breach count.
+
+**2. Sudden shocks still beat every model.**
+During the Covid crash, window-based models were breached 7–10 times in 51 days against
+0.5 expected. Even the best model was caught by the first days, because VaR built on past
+data can't anticipate a shock. Stress testing is needed alongside VaR.
+
+**3. Risk is concentrated in equities, especially NVDA.**
+Equities are 60% of capital but 77% of VaR. NVDA alone is 7.5% of capital and 20% of risk.
+BP is the most effective diversifier: risky on its own, but only 3% of portfolio VaR.
+
+**4. Currency is the biggest hidden exposure.**
+About 90% of the portfolio is in dollar assets. The pound's falls cushioned every historical
+crisis by £90k–£165k, but a US-led crash with a weaker dollar reverses that, and is the worst
+scenario tested (−£180k, of which about £76k comes from the currency).
+
+**5. Diversification depends on the market regime.**
+The stock–bond correlation flipped from about −0.5 (2012) to about +0.5 (recent years).
+Bonds hedged equities in 2008 and 2020 but fell with them in 2022.
+""")
+
+    st.markdown("### Recommendation")
+    st.success(
+        "Use **EWMA FHS as the primary VaR model** and **GARCH-t as a challenger**. Both pass "
+        "the backtests with similar average VaR to the failing models, so their accuracy comes "
+        "from putting caution in the right place, not from being more conservative. Because "
+        "their VaR is procyclical (EWMA FHS rose about six-fold during Covid), supplement them "
+        "with regular stress tests, and consider hedging part of the dollar exposure and "
+        "reviewing the NVDA weight."
+    )
+
+    if REPORT_URL:
+        st.markdown(f"**Full analysis:** [Read the risk report]({REPORT_URL})")
+    else:
+        st.caption("Full risk report: coming soon.")
 
 # ---------------------------------------------------------------------------
 # Overview
 # ---------------------------------------------------------------------------
 
-with tabs[0]:
+with tab_overview:
     log_port = np.log1p(port)
     stats_p = annualised_stats(log_port.rename("Portfolio")).iloc[0]
     mdd = max_drawdown(log_port)
@@ -221,7 +290,7 @@ with tabs[0]:
 # VaR & ES
 # ---------------------------------------------------------------------------
 
-with tabs[1]:
+with tab_var:
     st.subheader(f"Today's 1-day {conf:.1%} VaR and Expected Shortfall")
     table, nu = current_var_table(asset_rets, weights_items, conf, value, window)
     table.loc["EWMA FHS"] = [today_var, np.nan]
@@ -251,7 +320,7 @@ with tabs[1]:
 # Backtest
 # ---------------------------------------------------------------------------
 
-with tabs[2]:
+with tab_backtest:
     st.subheader(f"Rolling backtest of {conf:.1%} VaR")
     hits = breach_hits(fc, FAST_METHODS)
     summary = backtest_summary(hits, conf)
@@ -312,7 +381,7 @@ with tabs[2]:
 # Stress tests
 # ---------------------------------------------------------------------------
 
-with tabs[3]:
+with tab_stress:
     st.subheader("Stress tests on today's weights")
     hist, moves, _ = historical_stress(prices, weights, value)
     hypo, hypo_pnl = hypothetical_stress(weights, value)
@@ -349,7 +418,7 @@ with tabs[3]:
 # Risk attribution
 # ---------------------------------------------------------------------------
 
-with tabs[4]:
+with tab_attrib:
     st.subheader("Where the risk comes from")
     attrib, totals = risk_attribution(asset_rets.iloc[-window:], weights, conf, value)
 
@@ -380,7 +449,7 @@ with tabs[4]:
 # Quantum VaR
 # ---------------------------------------------------------------------------
 
-with tabs[5]:
+with tab_quantum:
     st.subheader("Quantum amplitude estimation for VaR")
     original = ", ".join(f"{a} {w:.1%}" for a, w in PORTFOLIO.items())
     st.warning(
@@ -435,7 +504,7 @@ with tabs[5]:
 # About
 # ---------------------------------------------------------------------------
 
-with tabs[6]:
+with tab_about:
     st.subheader("About this project")
     st.markdown("""
 A Python risk engine for a multi-asset portfolio held by a UK investor (all values in GBP).
@@ -450,12 +519,7 @@ simulation; rolling backtests with Kupiec, Christoffersen and the Basel traffic 
 historical and hypothetical stress tests; parametric risk attribution; quantum amplitude
 estimation (simulator).
 
-**Key findings (default portfolio, 99%).**
-- All window-based models failed the backtests: breaches clustered in crises.
-- EWMA FHS was the only model to pass every test (50 breaches vs 49 expected), with no red years.
-- NVDA: 7.5% of capital but about 20% of risk.
-- The pound's fall cushioned every historical crisis; a US-led crash with a weaker
-  dollar would reverse that.
+See the **Key findings** tab for results and recommendations.
 
 **Limitations.** Daily rebalancing to fixed weights; Yahoo Finance data; GBP returns mix
 asset and currency moves; London and New York close at different times; stress scenarios
