@@ -1,0 +1,5 @@
+scenario,redemption_gbp,days,rcr_normal,result_normal,rcr_stressed,result_stressed
+Normal: 2% in 1 day,20000000.0,1,38.308256496422636,Pass,33.52912824821132,Pass
+Heavy: 10% in 1 week,100000000.0,5,8.293583733698524,Pass,8.146791866849263,Pass
+Severe: 25% in 1 week,250000000.0,5,3.3174334934794096,Pass,3.258716746739705,Pass
+Extreme: 40% in 1 month,400000000.0,21,2.3082629203834504,Pass,2.154131460191725,Pass
